@@ -3,16 +3,18 @@ using Microsoft.EntityFrameworkCore;
 using CreativeGroupsAPI.Models;
 using System.Threading.Tasks;
 using System.Collections.Generic;
-
+using ModelContextProtocol.Server;
 namespace CreativeGroupsAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [McpServerToolType]
     public class CompanyController : ControllerBase
     {
         private readonly PayrollDbContext _context;
         public CompanyController(PayrollDbContext context) { _context = context; }
 
+        [McpServerTool(Name = "GetCompanyList", Title = "Returns the company Name with Organization Id")]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Company>>> GetCompany([FromQuery] int? organizationId = null) 
         {
@@ -26,7 +28,7 @@ namespace CreativeGroupsAPI.Controllers
             
             return await query.OrderBy(c => c.Name).ToListAsync();
         }
-
+        [McpServerTool(Name = "GetCompany", Title = "Returns the company Name using Company Id")]
         [HttpGet("{id}")]
         public async Task<ActionResult<Company>> GetCompany(int id)
         {
@@ -34,7 +36,10 @@ namespace CreativeGroupsAPI.Controllers
             if (company == null) return NotFound();
             return company;
         }
-
+        [McpServerTool(
+    Name = "CreateCompany",
+    Title = "Creates a company. Requires name, pfEnabled and esiEnabled."
+)]
         [HttpPost]
         public async Task<ActionResult<Company>> CreateCompany(Company company)
         {

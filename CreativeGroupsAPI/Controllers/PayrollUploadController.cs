@@ -9,11 +9,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Text;
+using ModelContextProtocol.Server;
 
 namespace CreativeGroupsAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [McpServerToolType]
     public class PayrollUploadController : ControllerBase
     {
         private readonly PayrollDbContext _context;
@@ -41,12 +43,261 @@ namespace CreativeGroupsAPI.Controllers
             return Ok(new { canUpload = true });
         }
 
+        //[McpServerTool(Name = "UploadPayroll", Title = "Inputs are CompanyId,PayrollMonthId and file.Upload the same file here to create payroll data")]
+
+        //// Upload payroll file and create/update PayrollEntry records
+        //[HttpPost("upload")]
+        //public async Task<IActionResult> UploadPayroll([FromForm] PayrollUploadRequest request)
+        //{
+        //    try
+        //    {
+        //        // Check if payroll upload is allowed
+        //        var canUpload = await CanUploadPayroll(request.CompanyId);
+        //        if (canUpload is BadRequestObjectResult)
+        //            return canUpload;
+
+        //        var payrollMonth = await _context.PayrollMonth
+        //            .FirstOrDefaultAsync(pm => pm.Id == request.PayrollMonthId);
+
+        //        if (payrollMonth == null)
+        //            return BadRequest("Invalid payroll month.");
+
+        //        var totalDaysInMonth = payrollMonth.TotalDays; // Use the TotalDays field directly
+        //        var uploadedEmployees = new List<PayrollEntry>();
+        //        var errors = new List<string>();
+
+        //        using (var stream = new MemoryStream())
+        //        {
+        //            await request.File.CopyToAsync(stream);
+        //            using (var workbook = new XLWorkbook(stream))
+        //            {
+        //                var worksheet = workbook.Worksheets.First();
+
+        //                // Simple column mapping (similar to employee upload)
+        //                Dictionary<string, int> colMap = new();
+        //                int headerRowNum = 1;
+
+        //                void ReadHeaderRow(int rowNum)
+        //                {
+        //                    colMap.Clear();
+        //                    var headerRow = worksheet.Row(rowNum);
+        //                    for (int col = 1; col <= worksheet.LastColumnUsed().ColumnNumber(); col++)
+        //                    {
+        //                        try
+        //                        {
+        //                            var colName = headerRow.Cell(col).GetString()?.Trim()?.ToLower() ?? "";
+        //                            if (!string.IsNullOrEmpty(colName) && !colMap.ContainsKey(colName))
+        //                                colMap[colName] = col;
+        //                        }
+        //                        catch
+        //                        {
+        //                            // Skip columns that can't be read
+        //                        }
+        //                    }
+        //                }
+
+        //                ReadHeaderRow(1);
+
+        //                // Helper to find column index by exact name matching
+        //                int FindCol(string exactName) 
+        //                {
+        //                    return colMap.TryGetValue(exactName.ToLower(), out var colIndex) ? colIndex : 0;
+        //                }
+
+        //                // Map columns with exact name matching
+        //                int colPF = FindCol("pf");
+        //                int colESI = FindCol("esi");
+        //                int colName = FindCol("name");
+        //                int colPresentDays = FindCol("working_days");
+        //                int colBasicSalary = FindCol("basic");
+        //                int colGrossSalary = FindCol("gross_salary");
+
+        //                var missingCols = new List<string>();
+        //                if (colPF == 0 && colESI == 0) missingCols.Add("pf or esi");
+        //                if (colName == 0) missingCols.Add("name");
+        //                if (colPresentDays == 0) missingCols.Add("working_days");
+        //                if (colBasicSalary == 0) missingCols.Add("basic");
+        //                if (colGrossSalary == 0) missingCols.Add("gross_salary");
+
+        //                // If not all required columns found, try row 2 as header
+        //                if (missingCols.Count > 0)
+        //                {
+        //                    ReadHeaderRow(2);
+        //                    missingCols.Clear();
+
+        //                    // Re-map columns with exact names
+        //                    colPF = FindCol("pf");
+        //                    colESI = FindCol("esi");
+        //                    colName = FindCol("name");
+        //                    colPresentDays = FindCol("working_days");
+        //                    colBasicSalary = FindCol("basic");
+        //                    colGrossSalary = FindCol("gross_salary");
+
+        //                    if (colPF == 0 && colESI == 0) missingCols.Add("pf or esi");
+        //                    if (colName == 0) missingCols.Add("name");
+        //                    if (colPresentDays == 0) missingCols.Add("working_days");
+        //                    if (colBasicSalary == 0) missingCols.Add("basic");
+        //                    if (colGrossSalary == 0) missingCols.Add("gross_salary");
+
+        //                    headerRowNum = 2;
+        //                }
+
+        //                if (missingCols.Count > 0)
+        //                    return BadRequest($"Missing required column(s): {string.Join(", ", missingCols)}");
+
+        //                int rowNum = headerRowNum + 1;
+        //                Console.WriteLine($"Starting to process Excel rows from row {rowNum}");
+
+        //                while (true)
+        //                {
+        //                    // Get cell values safely
+        //                    var pfNumber = colPF > 0 ? worksheet.Cell(rowNum, colPF).GetString()?.Trim() ?? "" : "";
+        //                    var esiNumber = colESI > 0 ? worksheet.Cell(rowNum, colESI).GetString()?.Trim() ?? "" : "";
+        //                    var name = colName > 0 ? worksheet.Cell(rowNum, colName).GetString()?.Trim() ?? "" : "";
+        //                    var presentDaysStr = colPresentDays > 0 ? worksheet.Cell(rowNum, colPresentDays).GetString()?.Trim() ?? "" : "";
+        //                    var basicSalaryStr = colBasicSalary > 0 ? worksheet.Cell(rowNum, colBasicSalary).GetString()?.Trim() ?? "" : "";
+        //                    var grossSalaryStr = colGrossSalary > 0 ? worksheet.Cell(rowNum, colGrossSalary).GetString()?.Trim() ?? "" : "";
+
+        //                    // Break if no employee identifier found
+        //                    if (string.IsNullOrWhiteSpace(pfNumber) && string.IsNullOrWhiteSpace(esiNumber))
+        //                    {
+        //                        Console.WriteLine($"No employee identifier found at row {rowNum}, ending processing");
+        //                        break;
+        //                    }
+
+        //                    Console.WriteLine($"Processing row {rowNum}: PF={pfNumber}, ESI={esiNumber}, Name={name}, Present Days={presentDaysStr}");
+
+        //                    // Normalize "NIL" values to empty
+        //                    if (string.Equals(pfNumber, "nil", StringComparison.OrdinalIgnoreCase)) pfNumber = "";
+        //                    if (string.Equals(esiNumber, "nil", StringComparison.OrdinalIgnoreCase)) esiNumber = "";
+
+        //                    // Parse numeric values
+        //                    if (!decimal.TryParse(presentDaysStr, out decimal presentDays))
+        //                    {
+        //                        errors.Add($"Row {rowNum - headerRowNum}: Invalid present days '{presentDaysStr}' for employee '{name}'");
+        //                        rowNum++;
+        //                        continue;
+        //                    }
+
+        //                    if (!decimal.TryParse(basicSalaryStr, out decimal basicSalary))
+        //                    {
+        //                        errors.Add($"Row {rowNum - headerRowNum}: Invalid basic salary '{basicSalaryStr}' for employee '{name}'");
+        //                        rowNum++;
+        //                        continue;
+        //                    }
+
+        //                    if (!decimal.TryParse(grossSalaryStr, out decimal grossSalary))
+        //                    {
+        //                        errors.Add($"Row {rowNum - headerRowNum}: Invalid gross salary '{grossSalaryStr}' for employee '{name}'");
+        //                        rowNum++;
+        //                        continue;
+        //                    }
+
+        //                    // Find employee in master table
+        //                    var normalizedPfNumber = !string.IsNullOrWhiteSpace(pfNumber) ? pfNumber.Trim() : null;
+        //                    var normalizedEsiNumber = !string.IsNullOrWhiteSpace(esiNumber) ? esiNumber.Trim() : null;
+
+        //                    if (normalizedPfNumber == null && normalizedEsiNumber == null)
+        //                    {
+        //                        errors.Add($"Row {rowNum - headerRowNum}: No valid PF or ESI number for employee '{name}'");
+        //                        rowNum++;
+        //                        continue;
+        //                    }
+
+        //                    var allCompanyEmployees = await _context.Employee
+        //                        .Where(e => e.CompanyId == request.CompanyId)
+        //                        .ToListAsync();
+
+        //                    var employee = allCompanyEmployees
+        //                        .FirstOrDefault(e => 
+        //                            (normalizedPfNumber != null && !string.IsNullOrWhiteSpace(e.PFNumber) && 
+        //                             e.PFNumber.Trim().Equals(normalizedPfNumber, StringComparison.OrdinalIgnoreCase)) ||
+        //                            (normalizedEsiNumber != null && !string.IsNullOrWhiteSpace(e.ESINumber) && 
+        //                             e.ESINumber.Trim().Equals(normalizedEsiNumber, StringComparison.OrdinalIgnoreCase)));
+
+        //                    if (employee == null)
+        //                    {
+        //                        var identifier = normalizedPfNumber != null ? $"PF: '{normalizedPfNumber}'" : $"ESI: '{normalizedEsiNumber}'";
+        //                        errors.Add($"Row {rowNum - headerRowNum}: Employee with {identifier} not found in master table");
+        //                        rowNum++;
+        //                        continue;
+        //                    }
+
+        //                    // Calculate NCP (Non-Contributing Period) as decimal
+        //                    var ncp = Math.Max(0, (decimal)totalDaysInMonth - presentDays);
+        //                    var reason = 0; // Default reason code (0 = no specific reason)
+
+        //                    var payrollEntry = new PayrollEntry
+        //                    {
+        //                        EmployeeId = employee.Id,
+        //                        CompanyId = request.CompanyId,
+        //                        PayrollMonthId = request.PayrollMonthId,
+        //                        WorkingDays = presentDays,
+        //                        BasicDA = basicSalary,
+        //                        GrossSalary = grossSalary,
+        //                        NCP = ncp,  // Now decimal
+        //                        Reason = reason  // Now int
+        //                    };
+
+        //                    uploadedEmployees.Add(payrollEntry);
+        //                    rowNum++;
+        //                }
+        //            }
+        //        }
+
+        //        // Add missing employees (who don't have leaving date) with 0 working days
+        //        await AddMissingEmployees(request.CompanyId, request.PayrollMonthId, uploadedEmployees, totalDaysInMonth);
+
+        //        // Check if there are any errors before proceeding with save
+        //        if (errors.Any())
+        //        {
+        //            return BadRequest(new { 
+        //                message = "Upload failed with errors. Please fix the data and re-upload.",
+        //                errors = errors,
+        //                uploadedCount = 0,
+        //                totalErrors = errors.Count
+        //            });
+        //        }
+
+        //        Console.WriteLine($"About to save {uploadedEmployees.Count} payroll entries to database");
+
+        //        // Clear existing payroll entries for this company and month ONLY if upload is successful
+        //        var existingEntries = await _context.PayrollEntry
+        //            .Where(pe => pe.CompanyId == request.CompanyId && pe.PayrollMonthId == request.PayrollMonthId)
+        //            .ToListAsync();
+
+        //        if (existingEntries.Any())
+        //        {
+        //            _context.PayrollEntry.RemoveRange(existingEntries);
+        //        }
+
+        //        // Save all payroll entries
+        //        _context.PayrollEntry.AddRange(uploadedEmployees);
+        //        await _context.SaveChangesAsync();
+
+        //        Console.WriteLine($"Successfully saved {uploadedEmployees.Count} payroll entries to database");
+
+        //        return Ok(new { 
+        //            message = "Payroll uploaded successfully",
+        //            uploadedCount = uploadedEmployees.Count,
+        //            totalEmployees = uploadedEmployees.Count
+        //        });
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return StatusCode(500, $"Error uploading file: {ex.Message}");
+        //    }
+        //}
+
+        [McpServerTool(Name = "UploadPayroll", Title = "Inputs are CompanyId,PayrollMonthId and File")]
+
         // Upload payroll file and create/update PayrollEntry records
         [HttpPost("upload")]
         public async Task<IActionResult> UploadPayroll([FromForm] PayrollUploadRequest request)
         {
             try
             {
+
                 // Check if payroll upload is allowed
                 var canUpload = await CanUploadPayroll(request.CompanyId);
                 if (canUpload is BadRequestObjectResult)
@@ -54,7 +305,7 @@ namespace CreativeGroupsAPI.Controllers
 
                 var payrollMonth = await _context.PayrollMonth
                     .FirstOrDefaultAsync(pm => pm.Id == request.PayrollMonthId);
-                
+
                 if (payrollMonth == null)
                     return BadRequest("Invalid payroll month.");
 
@@ -62,17 +313,17 @@ namespace CreativeGroupsAPI.Controllers
                 var uploadedEmployees = new List<PayrollEntry>();
                 var errors = new List<string>();
 
-                using (var stream = new MemoryStream())
+                using (var stream = new MemoryStream(Convert.FromBase64String(request.File)))
                 {
-                    await request.File.CopyToAsync(stream);
+                    //await request.File.CopyToAsync(stream);
                     using (var workbook = new XLWorkbook(stream))
                     {
                         var worksheet = workbook.Worksheets.First();
-                        
+
                         // Simple column mapping (similar to employee upload)
                         Dictionary<string, int> colMap = new();
                         int headerRowNum = 1;
-                        
+
                         void ReadHeaderRow(int rowNum)
                         {
                             colMap.Clear();
@@ -91,15 +342,15 @@ namespace CreativeGroupsAPI.Controllers
                                 }
                             }
                         }
-                        
+
                         ReadHeaderRow(1);
-                        
+
                         // Helper to find column index by exact name matching
-                        int FindCol(string exactName) 
+                        int FindCol(string exactName)
                         {
                             return colMap.TryGetValue(exactName.ToLower(), out var colIndex) ? colIndex : 0;
                         }
-                        
+
                         // Map columns with exact name matching
                         int colPF = FindCol("pf");
                         int colESI = FindCol("esi");
@@ -107,20 +358,20 @@ namespace CreativeGroupsAPI.Controllers
                         int colPresentDays = FindCol("working_days");
                         int colBasicSalary = FindCol("basic");
                         int colGrossSalary = FindCol("gross_salary");
-                        
+
                         var missingCols = new List<string>();
                         if (colPF == 0 && colESI == 0) missingCols.Add("pf or esi");
                         if (colName == 0) missingCols.Add("name");
                         if (colPresentDays == 0) missingCols.Add("working_days");
                         if (colBasicSalary == 0) missingCols.Add("basic");
                         if (colGrossSalary == 0) missingCols.Add("gross_salary");
-                        
+
                         // If not all required columns found, try row 2 as header
                         if (missingCols.Count > 0)
                         {
                             ReadHeaderRow(2);
                             missingCols.Clear();
-                            
+
                             // Re-map columns with exact names
                             colPF = FindCol("pf");
                             colESI = FindCol("esi");
@@ -128,22 +379,22 @@ namespace CreativeGroupsAPI.Controllers
                             colPresentDays = FindCol("working_days");
                             colBasicSalary = FindCol("basic");
                             colGrossSalary = FindCol("gross_salary");
-                            
+
                             if (colPF == 0 && colESI == 0) missingCols.Add("pf or esi");
                             if (colName == 0) missingCols.Add("name");
                             if (colPresentDays == 0) missingCols.Add("working_days");
                             if (colBasicSalary == 0) missingCols.Add("basic");
                             if (colGrossSalary == 0) missingCols.Add("gross_salary");
-                            
+
                             headerRowNum = 2;
                         }
-                        
+
                         if (missingCols.Count > 0)
                             return BadRequest($"Missing required column(s): {string.Join(", ", missingCols)}");
 
                         int rowNum = headerRowNum + 1;
                         Console.WriteLine($"Starting to process Excel rows from row {rowNum}");
-                        
+
                         while (true)
                         {
                             // Get cell values safely
@@ -153,16 +404,16 @@ namespace CreativeGroupsAPI.Controllers
                             var presentDaysStr = colPresentDays > 0 ? worksheet.Cell(rowNum, colPresentDays).GetString()?.Trim() ?? "" : "";
                             var basicSalaryStr = colBasicSalary > 0 ? worksheet.Cell(rowNum, colBasicSalary).GetString()?.Trim() ?? "" : "";
                             var grossSalaryStr = colGrossSalary > 0 ? worksheet.Cell(rowNum, colGrossSalary).GetString()?.Trim() ?? "" : "";
-                            
+
                             // Break if no employee identifier found
                             if (string.IsNullOrWhiteSpace(pfNumber) && string.IsNullOrWhiteSpace(esiNumber))
                             {
                                 Console.WriteLine($"No employee identifier found at row {rowNum}, ending processing");
                                 break;
                             }
-                                
+
                             Console.WriteLine($"Processing row {rowNum}: PF={pfNumber}, ESI={esiNumber}, Name={name}, Present Days={presentDaysStr}");
-                            
+
                             // Normalize "NIL" values to empty
                             if (string.Equals(pfNumber, "nil", StringComparison.OrdinalIgnoreCase)) pfNumber = "";
                             if (string.Equals(esiNumber, "nil", StringComparison.OrdinalIgnoreCase)) esiNumber = "";
@@ -192,23 +443,23 @@ namespace CreativeGroupsAPI.Controllers
                             // Find employee in master table
                             var normalizedPfNumber = !string.IsNullOrWhiteSpace(pfNumber) ? pfNumber.Trim() : null;
                             var normalizedEsiNumber = !string.IsNullOrWhiteSpace(esiNumber) ? esiNumber.Trim() : null;
-                            
+
                             if (normalizedPfNumber == null && normalizedEsiNumber == null)
                             {
                                 errors.Add($"Row {rowNum - headerRowNum}: No valid PF or ESI number for employee '{name}'");
                                 rowNum++;
                                 continue;
                             }
-                            
+
                             var allCompanyEmployees = await _context.Employee
                                 .Where(e => e.CompanyId == request.CompanyId)
                                 .ToListAsync();
-                                
+
                             var employee = allCompanyEmployees
-                                .FirstOrDefault(e => 
-                                    (normalizedPfNumber != null && !string.IsNullOrWhiteSpace(e.PFNumber) && 
+                                .FirstOrDefault(e =>
+                                    (normalizedPfNumber != null && !string.IsNullOrWhiteSpace(e.PFNumber) &&
                                      e.PFNumber.Trim().Equals(normalizedPfNumber, StringComparison.OrdinalIgnoreCase)) ||
-                                    (normalizedEsiNumber != null && !string.IsNullOrWhiteSpace(e.ESINumber) && 
+                                    (normalizedEsiNumber != null && !string.IsNullOrWhiteSpace(e.ESINumber) &&
                                      e.ESINumber.Trim().Equals(normalizedEsiNumber, StringComparison.OrdinalIgnoreCase)));
 
                             if (employee == null)
@@ -247,7 +498,8 @@ namespace CreativeGroupsAPI.Controllers
                 // Check if there are any errors before proceeding with save
                 if (errors.Any())
                 {
-                    return BadRequest(new { 
+                    return BadRequest(new
+                    {
                         message = "Upload failed with errors. Please fix the data and re-upload.",
                         errors = errors,
                         uploadedCount = 0,
@@ -256,12 +508,12 @@ namespace CreativeGroupsAPI.Controllers
                 }
 
                 Console.WriteLine($"About to save {uploadedEmployees.Count} payroll entries to database");
-                
+
                 // Clear existing payroll entries for this company and month ONLY if upload is successful
                 var existingEntries = await _context.PayrollEntry
                     .Where(pe => pe.CompanyId == request.CompanyId && pe.PayrollMonthId == request.PayrollMonthId)
                     .ToListAsync();
-                
+
                 if (existingEntries.Any())
                 {
                     _context.PayrollEntry.RemoveRange(existingEntries);
@@ -270,10 +522,11 @@ namespace CreativeGroupsAPI.Controllers
                 // Save all payroll entries
                 _context.PayrollEntry.AddRange(uploadedEmployees);
                 await _context.SaveChangesAsync();
-                
+
                 Console.WriteLine($"Successfully saved {uploadedEmployees.Count} payroll entries to database");
 
-                return Ok(new { 
+                return Ok(new
+                {
                     message = "Payroll uploaded successfully",
                     uploadedCount = uploadedEmployees.Count,
                     totalEmployees = uploadedEmployees.Count
@@ -284,8 +537,9 @@ namespace CreativeGroupsAPI.Controllers
                 return StatusCode(500, $"Error uploading file: {ex.Message}");
             }
         }
-
         // Get payroll data for a company and month
+        [McpServerTool(Name = "GetPayroll", Title = "Inputs are CompanyId,PayrollMonthId")]
+
         [HttpGet("payroll/{companyId}/{payrollMonthId}")]
         public async Task<IActionResult> GetPayrollData(int companyId, int payrollMonthId,
             [FromQuery] string? searchName = null, 
@@ -800,6 +1054,7 @@ namespace CreativeGroupsAPI.Controllers
             }
         }
 
+
         private async Task AddMissingEmployees(int companyId, int payrollMonthId, List<PayrollEntry> uploadedEmployees, int totalDaysInMonth)
         {
             var uploadedEmployeeIds = uploadedEmployees.Select(ue => ue.EmployeeId).ToList();
@@ -1149,7 +1404,9 @@ namespace CreativeGroupsAPI.Controllers
     {
         public int CompanyId { get; set; }
         public int PayrollMonthId { get; set; }
-        public IFormFile File { get; set; }
+        //public IFormFile File { get; set; }
+
+        public string File { get; set; }
     }
 
     public class CreatePayrollEntryRequest

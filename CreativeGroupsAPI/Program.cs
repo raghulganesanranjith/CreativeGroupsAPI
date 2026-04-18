@@ -13,6 +13,14 @@ namespace CreativeGroupsAPI
            
             var builder = WebApplication.CreateBuilder(args);
 
+            builder.Services
+    .AddMcpServer()
+    .WithHttpTransport() // <-- Add this line
+    .WithStdioServerTransport()
+    .WithPromptsFromAssembly()
+    .WithResourcesFromAssembly()
+    .WithToolsFromAssembly();
+
             // Add services to the container.
             builder.Services.AddControllers()
                 .AddJsonOptions(options =>
@@ -49,7 +57,7 @@ namespace CreativeGroupsAPI
 
             // Use CORS before authorization
             app.UseCors();
-
+            app.MapMcp();
             app.UseAuthorization();
 
             app.MapControllers();

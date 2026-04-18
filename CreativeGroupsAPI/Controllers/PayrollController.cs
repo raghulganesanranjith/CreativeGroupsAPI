@@ -7,11 +7,13 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using DocumentFormat.OpenXml.InkML;
+using ModelContextProtocol.Server;
 
 namespace CreativeGroupsAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [McpServerToolType]
     public class PayrollController : ControllerBase
     {
         private readonly PayrollDbContext _context;
@@ -27,7 +29,7 @@ namespace CreativeGroupsAPI.Controllers
         {
             return await _context.Set<PayrollMonth>().ToListAsync();
         }
-
+        [McpServerTool(Name = "GetPayrollMonthsList", Title = "Returns the Payroll Months by Company Id")]
         [HttpGet("{companyId}")]
         public async Task<ActionResult<IEnumerable<PayrollMonth>>> GetPayrollMonthsByCompany(int companyId)
         {
@@ -45,7 +47,7 @@ namespace CreativeGroupsAPI.Controllers
             if (month == null) return NotFound();
             return month;
         }
-
+        [McpServerTool(Name = "CreatePayrollMonths", Title = "Create Payroll Month by sending CompanyId,Month,TotalDays Example:Jan 2025 as Name")]
         [HttpPost("payrollmonth")]
         public async Task<ActionResult<PayrollMonth>> CreatePayrollMonth(CreatePayrollMonthRequest request)
         {

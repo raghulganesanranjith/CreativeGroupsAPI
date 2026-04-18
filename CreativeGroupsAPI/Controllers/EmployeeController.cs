@@ -8,11 +8,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using ModelContextProtocol.Server;
 
 namespace CreativeGroupsAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [McpServerToolType]
     public class EmployeeController : ControllerBase
     {
         private readonly PayrollDbContext _context;
@@ -63,6 +65,7 @@ namespace CreativeGroupsAPI.Controllers
             return NoContent();
         }
         // POST: api/Employee
+        [McpServerTool(Name = "CreateEmployee", Title = "Create Employee with CompanyId,Name, JoiningDate,PFNumber,ESINumber,IsActive")]
         [HttpPost]
         public async Task<IActionResult> CreateEmployee([FromBody] CreateEmployeeRequest request)
         {
@@ -121,6 +124,8 @@ namespace CreativeGroupsAPI.Controllers
             public bool IsActive { get; set; } = true;
         }
         // POST: api/Employee/upload
+        [McpServerTool(Name = "EmployeeUpload", Title = "Create Employee with File.Automatically " +
+    "ignores already created Employee.Creates New Employee if there is new row,If there are any validation errors it will throw.Inputs are CompanyId,file")]
         [HttpPost("upload")]
         [Consumes("multipart/form-data")]
         public async Task<IActionResult> Upload([FromForm] EmployeeUpload Model)
